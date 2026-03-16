@@ -1,0 +1,40 @@
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local environments
+.venv/
+.env
+.DS_Store
+
+# Local runtime state
+.code_rag_state/
+.self_bootstrap*/
+.demo_state/
+.verify_*/
+
+# Benchmark workspaces and raw run outputs
+benchmarks/workspaces/
+reports/cpp_repo_bench_runs/
+reports/opencode_compare_runs*/
+
+# Local build outputs
+extractors/cpp/tooling/build/
+build/
+dist/
+
+# Local databases and temp files
+*.sqlite
+*.sqlite3
+*.db
+*.log
+dashboard/node_modules/
+!tests/fixtures/basic_repo/pkg/__pycache__/
+!tests/fixtures/basic_repo/pkg/__pycache__/*
+!tests/fixtures/cross_repo_consumer/consumer_app/__pycache__/
+!tests/fixtures/cross_repo_consumer/consumer_app/__pycache__/*
+!tests/fixtures/cross_repo_provider/provider_pkg/__pycache__/
+!tests/fixtures/cross_repo_provider/provider_pkg/__pycache__/*
+!dashboard/dist/
+!dashboard/dist/**

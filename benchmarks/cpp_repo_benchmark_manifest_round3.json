@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "description": "Round 3 weak-anchor C/C++ benchmark focused on system-semantic dependence: scope, impact, architecture, and low-obviousness local reasoning.",
+  "tracks": [
+    {
+      "id": "low_leakage_public",
+      "description": "Use lower-leakage public repos so weak-anchor tasks do not get dominated by memorized public API knowledge."
+    }
+  ],
+  "schemes": [
+    {
+      "id": "A_no_index",
+      "label": "No index",
+      "base_config": "examples/clients/opencode/no_mcp.example.json",
+      "extra_env": {}
+    },
+    {
+      "id": "B_self_mcp_clangd_mainline",
+      "label": "Self MCP clangd mainline",
+      "base_config": "examples/benchmarks/opencode/with_mcp_clangd_mainline.example.json",
+      "extra_env": {
+        "CODE_RAG_CPP_BACKEND": "clangd_primary"
+      }
+    },
+    {
+      "id": "B2_self_mcp_graph_legacy",
+      "label": "Self MCP graph legacy",
+      "base_config": "examples/benchmarks/opencode/with_mcp_graph_legacy.example.json",
+      "extra_env": {
+        "CODE_RAG_CPP_BACKEND": "graph"
+      }
+    },
+    {
+      "id": "C_text_index",
+      "label": "Text baseline",
+      "base_config": "examples/benchmarks/opencode/with_text_index.example.json",
+      "extra_env": {}
+    },
+    {
+      "id": "D_semantic_index",
+      "label": "Semantic baseline",
+      "base_config": "examples/benchmarks/opencode/with_semantic_index.example.json",
+      "extra_env": {}
+    }
+  ],
+  "repositories": [
+    {
+      "id": "hiredis_low_leakage",
+      "track": "low_leakage_public",
+      "name": "hiredis",
+      "repo_url": "https://github.com/redis/hiredis.git",
+      "ref": "v1.3.0",
+      "language": "c",
+      "why": "Pure-C repo suitable for weak-anchor tasks around change scope, impact, and implementation-local reasoning rather than public-library recall.",
+      "prepare": {
+        "type": "cmake",
+        "configure": [
+          "cmake", "-S", ".", "-B", "build-bench",
+          "-DCMAKE_BUILD_TYPE=Release",
+          "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+        ],
+        "compile_commands": "build-bench/compile_commands.json"
+      },
+      "tasks": [
+        {
+          "id": "HRW1",
+          "title": "Weak-anchor internal reconnect path",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, identify one non-obvious helper or boundary that sits on the reconnect path but is not itself named redisReconnect. Explain how you found it, why it is on or near the path, and which file would be the safest first landing zone if reconnect behavior started leaking a socket-state bug.",
+          "expected": "Should identify a real nearby internal helper or boundary without relying only on the public redisReconnect symbol name, and give a concrete landing zone."
+        },
+        {
+          "id": "HRW2",
+          "title": "Weak-anchor scope miss from headers and C boundaries",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, pick a plausible symbol or behavior in hiredis that could be missed by an over-narrow scoped index even though the implementation exists in the repo. Explain the smallest useful scope expansion and why a purely lexical search might under- or over-shoot it.",
+          "expected": "Should reason about C header/source boundaries and produce a minimal, concrete scope expansion."
+        },
+        {
+          "id": "HRW3",
+          "title": "Weak-anchor change-scope analysis",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, choose a likely internal formatting or connection helper in hiredis that is not prominently documented, and explain what would probably be affected if it changed. Focus on realistic include and function-boundary propagation, not just a broad grep of the repo.",
+          "expected": "Should produce a specific impact explanation grounded in nearby functions or headers, not a generic broad-impact answer."
+        },
+        {
+          "id": "HRW4",
+          "title": "Weak-anchor architecture explanation",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, build a compact explanation of the internal relationship between command formatting, network I/O, and reply parsing in hiredis. Do not anchor your answer only on the top-level public API names; prefer internal implementation anchors and the links between them.",
+          "expected": "Should produce a small but coherent implementation-oriented architecture view rather than only public API summaries."
+        }
+      ]
+    },
+    {
+      "id": "pugixml_low_leakage",
+      "track": "low_leakage_public",
+      "name": "pugixml",
+      "repo_url": "https://github.com/zeux/pugixml.git",
+      "ref": "v1.15",
+      "language": "cpp",
+      "why": "Moderately sized C++ repo where weak-anchor tasks can probe alias, declaration/implementation, architecture, and impact without relying on famous API names.",
+      "prepare": {
+        "type": "cmake",
+        "configure": [
+          "cmake", "-S", ".", "-B", "build-bench",
+          "-DCMAKE_BUILD_TYPE=Release",
+          "-DBUILD_SHARED_LIBS=OFF",
+          "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+        ],
+        "compile_commands": "build-bench/compile_commands.json"
+      },
+      "tasks": [
+        {
+          "id": "PXW1",
+          "title": "Weak-anchor writer path discovery",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, identify a non-obvious internal implementation point that sits on the XML writer path but is not one of the most obvious public class names. Explain how it relates to writer behavior and where you would land a bug fix if serialized output formatting became inconsistent.",
+          "expected": "Should discover a real internal writer-adjacent symbol or implementation area, not just restate xml_writer/xml_writer_file names."
+        },
+        {
+          "id": "PXW2",
+          "title": "Weak-anchor generated-or-derived path reasoning",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, find a C++ symbol in pugixml where declaration/implementation or alias/canonicalization style reasoning matters. Explain how the repo structure would affect finding the right implementation and what a good derived-graph-aware path should contain.",
+          "expected": "Should leverage declaration/implementation structure and discuss what a correct path explanation needs, rather than only grep one symbol name."
+        },
+        {
+          "id": "PXW3",
+          "title": "Weak-anchor impact and landing-zone blend",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, choose a less-obvious internal XML text / XPath / writer-adjacent behavior and explain both: (1) the safest landing zone for changing it, and (2) the likely blast radius. Avoid using only the canonical public class name as your anchor.",
+          "expected": "Should combine landing-zone and impact reasoning around a weaker internal anchor."
+        },
+        {
+          "id": "PXW4",
+          "title": "Weak-anchor architecture path under alias pressure",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, produce a compact architecture path that connects a writer-side or XPath-side internal implementation detail to the surrounding public-facing API. The answer should not just restate two public class declarations; it should explain the bridge between implementation and surface API.",
+          "expected": "Should produce a bridge from internal implementation detail to public surface, showing whether the system can build a meaningful path under weak anchors."
+        }
+      ]
+    }
+  ]
+}

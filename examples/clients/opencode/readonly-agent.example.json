@@ -1,0 +1,48 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "dashscope/qwen3.5-122b-a10b",
+  "provider": {
+    "dashscope": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "DashScope Compatible",
+      "options": {
+        "baseURL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "apiKey": "{env:DASHSCOPE_API_KEY}"
+      },
+      "models": {
+        "qwen3.5-122b-a10b": {
+          "name": "Qwen 3.5 122B A10B"
+        }
+      }
+    }
+  },
+  "mcp": {
+    "code-rag": {
+      "type": "local",
+      "command": ["python", "./scripts/opencode_mcp_server.py"],
+      "enabled": true,
+      "environment": {
+        "CODE_RAG_MCP_REPO_ROOT": ".",
+        "CODE_RAG_MCP_STATE_DIR": "/tmp/code_rag_mcp_state",
+        "CODE_RAG_MCP_PROFILE": "core_source",
+        "CODE_RAG_MCP_GRAPH_BACKEND": "local",
+        "CODE_RAG_MCP_EMBEDDING_PROVIDER": "local"
+      }
+    }
+  },
+  "tools": {
+    "write": false,
+    "edit": false,
+    "bash": false
+  },
+  "agent": {
+    "readonly-analyst": {
+      "description": "Repository analysis only. Use MCP coverage and architecture tools before broad file reads.",
+      "tools": {
+        "write": false,
+        "edit": false,
+        "bash": false
+      }
+    }
+  }
+}

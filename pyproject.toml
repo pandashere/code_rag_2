@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "code-rag-2"
+version = "0.1.0"
+description = "Code RAG system with graph + chunk hybrid indexing"
+readme = "req.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "pydantic>=2.9.2",
+  "PyYAML>=6.0.2",
+  "prometheus-client>=0.21.0",
+  "neo4j>=5.26.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.28.1",
+  "pytest>=8.3.4",
+]
+full = [
+  "qdrant-client>=1.12.1",
+  "tree-sitter>=0.23.2",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["api*", "services*", "mcp*", "indexing*", "extractors*", "query*", "storage*", "observability*", "embedding*"]

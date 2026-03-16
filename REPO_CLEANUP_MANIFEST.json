@@ -1,0 +1,26 @@
+{
+  "docs": [
+    "USER_GUIDE.md",
+    "USER_GUIDE.en.md",
+    "DEV_DOC.md",
+    "DEV_DOC.en.md",
+    "MCP_TOOLS.md",
+    "MCP_TOOLS.en.md",
+    "BENCHMARK_CPP_REPOS.md",
+    "BENCHMARK_CPP_REPOS.en.md",
+    "BENCHMARK_RESULTS.md",
+    "BENCHMARK_RESULTS.en.md",
+    "plan_clangd_backend.md",
+    "plan_clangd_backend.en.md",
+    "benchmarks/cpp_benchmark_rubric.md",
+    "benchmarks/cpp_benchmark_rubric.en.md"
+  ],
+  "benchmark_assets": [
+    "benchmarks/cpp_repo_benchmark_manifest.json",
+    "benchmarks/cpp_repo_benchmark_manifest_round3.json",
+    "benchmarks/cpp_benchmark_score_template.json",
+    "scripts/run_cpp_repo_benchmark.py",
+    "scripts/score_cpp_benchmark.py",
+    "reports/cpp_repo_benchmark_scores_detailed.csv"
+  ]
+}

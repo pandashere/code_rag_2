@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "rubric": "benchmarks/cpp_benchmark_rubric.md",
+  "weights": {
+    "correctness": 0.3,
+    "grounding": 0.2,
+    "scope_awareness": 0.15,
+    "structure_quality": 0.15,
+    "actionability": 0.1,
+    "efficiency": 0.1
+  },
+  "records": [
+    {
+      "repo": "fmt_public",
+      "task": "FMT1",
+      "scheme": "B_self_mcp_clangd_mainline",
+      "status": "complete",
+      "scores": {
+        "correctness": null,
+        "grounding": null,
+        "scope_awareness": null,
+        "structure_quality": null,
+        "actionability": null,
+        "efficiency": null
+      },
+      "weighted_score": null,
+      "notes": "",
+      "hallucination_signals": [],
+      "best_aspect": "",
+      "worst_aspect": ""
+    }
+  ]
+}

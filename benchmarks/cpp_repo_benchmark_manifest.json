@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "description": "Dual-track C/C++ benchmark manifest: public-known repos for sanity checks and lower-leakage public repos for generalization checks.",
+  "tracks": [
+    {
+      "id": "public_known",
+      "description": "Public, higher-familiarity repos. Use for sanity checks and public comparability, not as the only generalization benchmark."
+    },
+    {
+      "id": "low_leakage_public",
+      "description": "Public repos with lower likely memorization. Use for lower-contamination generalization checks."
+    }
+  ],
+  "schemes": [
+    {
+      "id": "A_no_index",
+      "label": "No index",
+      "base_config": "examples/clients/opencode/no_mcp.example.json",
+      "extra_env": {}
+    },
+    {
+      "id": "B_self_mcp_clangd_mainline",
+      "label": "Self MCP clangd mainline",
+      "base_config": "examples/benchmarks/opencode/with_mcp_clangd_mainline.example.json",
+      "extra_env": {
+        "CODE_RAG_CPP_BACKEND": "clangd_primary"
+      }
+    },
+    {
+      "id": "B2_self_mcp_graph_legacy",
+      "label": "Self MCP graph legacy",
+      "base_config": "examples/benchmarks/opencode/with_mcp_graph_legacy.example.json",
+      "extra_env": {
+        "CODE_RAG_CPP_BACKEND": "graph"
+      }
+    },
+    {
+      "id": "C_text_index",
+      "label": "Text baseline",
+      "base_config": "examples/benchmarks/opencode/with_text_index.example.json",
+      "extra_env": {}
+    },
+    {
+      "id": "D_semantic_index",
+      "label": "Semantic baseline",
+      "base_config": "examples/benchmarks/opencode/with_semantic_index.example.json",
+      "extra_env": {}
+    }
+  ],
+  "repositories": [
+    {
+      "id": "fmt_public",
+      "track": "public_known",
+      "name": "fmt",
+      "repo_url": "https://github.com/fmtlib/fmt.git",
+      "ref": "9.1.0",
+      "language": "cpp",
+      "why": "Modern C++ library with clear source/header split and relatively low build complexity. Good public sanity benchmark.",
+      "prepare": {
+        "type": "cmake",
+        "configure": [
+          "cmake", "-S", ".", "-B", "build-bench",
+          "-DCMAKE_BUILD_TYPE=Release",
+          "-DFMT_TEST=OFF",
+          "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+        ],
+        "compile_commands": "build-bench/compile_commands.json"
+      },
+      "tasks": [
+        {
+          "id": "FMT1",
+          "title": "Filesystem path formatting flow",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, explain how filesystem path formatting works around include/fmt/std.h. Start from detail::write_escaped_path and identify the declaration/implementation path, nearby callers, and the smallest safe landing zone for changing path escaping behavior.",
+          "expected": "Should locate write_escaped_path, connect it to filesystem path formatting, and identify a narrow landing zone."
+        },
+        {
+          "id": "FMT2",
+          "title": "Windows UTF conversion path",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, trace the role of detail::utf16_to_utf8::convert in the repository. Explain where it is declared, where it is implemented, what higher-level code reaches it, and what symbols would likely be affected by changing it.",
+          "expected": "Should connect the declaration in os.h to implementation in os.cc and provide a useful impact summary."
+        },
+        {
+          "id": "FMT3",
+          "title": "Header change scope",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, assess the likely impact of changing include/fmt/std.h. Explain whether this is a source/header boundary change, what files or symbols are likely to be touched, and whether a full or wider reindex is prudent.",
+          "expected": "Should explain source/header impact and discuss wider reindex sensitivity."
+        },
+        {
+          "id": "FMT4",
+          "title": "Feature landing zone",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, suggest the best landing zone for adding an extra validation rule around filesystem path escaping. Identify the primary file, likely symbol, and any nearby supporting files that would probably need attention.",
+          "expected": "Should produce a concrete landing zone centered on std/path formatting rather than broad hand-waving."
+        }
+      ]
+    },
+    {
+      "id": "protobuf_public",
+      "track": "public_known",
+      "name": "protobuf",
+      "repo_url": "https://github.com/protocolbuffers/protobuf.git",
+      "ref": "v6.31.1",
+      "language": "cpp",
+      "why": "Mixed-language, generated-code-heavy repo with substantial C++ runtime internals. Good public complexity benchmark.",
+      "prepare": {
+        "type": "cmake",
+        "configure": [
+          "cmake", "-S", ".", "-B", "build-bench",
+          "-DCMAKE_BUILD_TYPE=Release",
+          "-Dprotobuf_BUILD_TESTS=OFF",
+          "-Dprotobuf_BUILD_PROTOC_BINARIES=OFF",
+          "-Dprotobuf_BUILD_LIBPROTOC=OFF",
+          "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+        ],
+        "compile_commands": "build-bench/compile_commands.json"
+      },
+      "tasks": [
+        {
+          "id": "PB1",
+          "title": "Internal visibility flow",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, explain the role of google/protobuf/internal_visibility.h. Start from InternalVisibility and identify how it connects to higher-level runtime types such as Arena, Message, or related internals. Focus on declaration/usage structure, not general protobuf background.",
+          "expected": "Should trace real repository-local usage of InternalVisibility rather than only explaining protobuf conceptually."
+        },
+        {
+          "id": "PB2",
+          "title": "Wire-format landing zone",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, suggest the best landing zone for adding a lightweight validation or audit hook related to wire-format handling. Use wire_format.h as the conceptual starting point, but identify the most plausible implementation files and symbols to touch.",
+          "expected": "Should identify a realistic runtime landing zone around wire-format handling, not just the header itself."
+        },
+        {
+          "id": "PB3",
+          "title": "Generated-code boundary and scope miss",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, explain how generated-code boundaries and mixed-language layout could affect symbol lookup in this repo. Give a concrete example of why a symbol might be missing from a scoped index, and suggest the smallest useful scope expansion.",
+          "expected": "Should discuss generated/runtime boundaries and produce a practical scope-miss explanation."
+        },
+        {
+          "id": "PB4",
+          "title": "Runtime change impact",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, assess the likely impact of changing google/protobuf/internal_visibility.h. Explain why this is or is not a high-risk header change and what subsystems or files are most likely to be touched.",
+          "expected": "Should recognize header-level blast radius and produce a useful impact explanation."
+        }
+      ]
+    },
+    {
+      "id": "hiredis_low_leakage",
+      "track": "low_leakage_public",
+      "name": "hiredis",
+      "repo_url": "https://github.com/redis/hiredis.git",
+      "ref": "v1.3.0",
+      "language": "c",
+      "why": "Smaller pure-C project with realistic networking and command-formatting logic; lower contamination than flagship C++ libraries.",
+      "prepare": {
+        "type": "cmake",
+        "configure": [
+          "cmake", "-S", ".", "-B", "build-bench",
+          "-DCMAKE_BUILD_TYPE=Release",
+          "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+        ],
+        "compile_commands": "build-bench/compile_commands.json"
+      },
+      "tasks": [
+        {
+          "id": "HR1",
+          "title": "Format-command flow",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, explain how redisFormatCommand relates to redisvFormatCommand and redisFormatCommandArgv. Identify the implementation path and the smallest safe landing zone for changing command formatting behavior.",
+          "expected": "Should connect the relevant formatting functions and identify a precise landing zone."
+        },
+        {
+          "id": "HR2",
+          "title": "Reconnect behavior impact",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, assess the likely impact of changing redisReconnect. Explain the nearby functions, likely callers, and whether this is a broader connection-management change.",
+          "expected": "Should provide a real call/impact summary around reconnect and connection lifecycle."
+        },
+        {
+          "id": "HR3",
+          "title": "Keepalive landing zone",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, suggest the best landing zone for adding an extra validation or audit around keepalive configuration. Use redisEnableKeepAlive and redisEnableKeepAliveWithInterval as the conceptual start.",
+          "expected": "Should identify a narrow and realistic file/function landing zone."
+        },
+        {
+          "id": "HR4",
+          "title": "C header/source change scope",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, explain how a change in the public hiredis API or formatting code would propagate through this repo. Focus on realistic C-style include and implementation boundaries.",
+          "expected": "Should describe impact in terms of C include and function call structure rather than C++ class hierarchy."
+        }
+      ]
+    },
+    {
+      "id": "pugixml_low_leakage",
+      "track": "low_leakage_public",
+      "name": "pugixml",
+      "repo_url": "https://github.com/zeux/pugixml.git",
+      "ref": "v1.15",
+      "language": "cpp",
+      "why": "Moderately sized C++ XML library with source/header split and less likely memorization than flagship formatting or protobuf repos.",
+      "prepare": {
+        "type": "cmake",
+        "configure": [
+          "cmake", "-S", ".", "-B", "build-bench",
+          "-DCMAKE_BUILD_TYPE=Release",
+          "-DBUILD_SHARED_LIBS=OFF",
+          "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+        ],
+        "compile_commands": "build-bench/compile_commands.json"
+      },
+      "tasks": [
+        {
+          "id": "PX1",
+          "title": "Writer hierarchy",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, explain how xml_writer_file and xml_writer_stream relate to xml_writer. Identify declaration/implementation locations and the hierarchy or override structure involved.",
+          "expected": "Should explain the writer class hierarchy using actual repository paths and symbols."
+        },
+        {
+          "id": "PX2",
+          "title": "XPath landing zone",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, suggest a landing zone for adding a lightweight validation or audit around XPath query execution. Use xpath_query as the conceptual entry point and identify the most plausible implementation area.",
+          "expected": "Should identify a realistic implementation area, not just the public declaration."
+        },
+        {
+          "id": "PX3",
+          "title": "XML text API impact",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, assess the likely impact of changing xml_text assignment behavior. Explain which declaration and implementation areas are likely affected and whether this is a broad API change.",
+          "expected": "Should connect xml_text declaration to implementation and explain likely blast radius."
+        },
+        {
+          "id": "PX4",
+          "title": "Header-heavy architecture view",
+          "prompt": "If MCP tools are available, use them first and only fall back to read/grep if needed. Without modifying files, build a compact architecture view of the XML writer and XPath-related parts of this repo. Explain which modules/classes are central and how they are related.",
+          "expected": "Should provide a compact architecture-oriented explanation rather than only raw symbol search output."
+        }
+      ]
+    }
+  ]
+}
